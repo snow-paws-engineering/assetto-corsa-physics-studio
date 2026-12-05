@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Assetto Corsa Physics Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/charts.js" defer></script>
+  <script src="/kinematics_sim.js" defer></script>
+  <script src="/tuning.js" defer></script>
+  <script src="/analysis.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="mark">P<span>∕</span>S</span><div>PHYSICS STUDIO<small>ASSETTO CORSA · 0.3.0</small></div></div>
+    <div class="library-heading"><span>車両ライブラリ</span><span id="car-count" class="count">0</span></div>
+    <label class="sr-only" for="search">車両を検索</label><input id="search" class="search" placeholder="車両名・メーカーで検索">
+    <div id="car-list" class="car-list"><p class="muted inset">フォルダーを開くと、ここに車両が表示されます。</p></div>
+    <div class="sidebar-footer"><span class="dot"></span> 差分を確認して反映<div>車両への反映前に自動バックアップ</div></div>
+  </aside>
+  <main>
+    <header><div><div class="eyebrow">VEHICLE PHYSICS WORKSPACE</div><h1>車両物理を、見える形に。</h1><p class="muted">設定の根拠をたどり、タイヤの特性を読み解く。</p></div><span id="mode" class="mode">LOCAL / REVIEW BEFORE WRITE</span></header>
+    <section class="connection" aria-label="車両フォルダーの読込">
+      <div class="path-row"><label class="sr-only" for="folder">ACまたは車両フォルダー</label><input id="folder" placeholder="AC本体、content\cars、または車両フォルダー"><button id="browse" class="secondary">参照…</button><button id="open">フォルダーを開く</button></div>
+      <div class="connection-bottom"><span id="root-label" class="muted">ACのインストール先を選択してください。</span><button id="demo" class="text-button">デモデータで試す ↗</button></div>
+    </section>
+    <div id="message" class="message" role="status" hidden></div>
+    <section id="welcome" class="welcome"><div class="eyebrow">START EXPLORING</div><h2>最初の1台から、物理を知る。</h2><p>車両データから拡張物理の指定、タイヤのパラメーター、<br>温度・摩耗のLUTを読み取ります。</p><div class="welcome-grid"><div><span>01</span><h3>設定を診断</h3><p>宣言・環境・実走行を分けて確認</p></div><div><span>02</span><h3>タイヤを比較</h3><p>前後・コンパウンド別に特性を表示</p></div><div><span>03</span><h3>根拠をたどる</h3><p>元のキー、行、ファイルを確認</p></div></div><p class="footnote">この版は展開済みのdataフォルダーに対応。data.acdの展開・編集・制御は今後追加します。</p></section>
+    <section id="workspace" hidden>
+      <div class="vehicle-title"><div><div id="car-id" class="eyebrow"></div><h2 id="car-name"></h2><p id="car-path" class="muted"></p></div><div class="title-actions"><button id="clone-btn" class="secondary">車両を複製 (Clone)</button><button id="refresh" class="secondary">再読込</button></div></div>
+      <div class="status-grid"><article class="status-card"><span>01 / 拡張物理の宣言</span><strong id="declaration"></strong><small id="version"></small></article><article class="status-card"><span>02 / CSP環境の条件</span><strong id="environment"></strong><div class="csp-input"><label for="csp-id">CSP数値ID</label><input id="csp-id" inputmode="numeric" placeholder="未指定" maxlength="10"><button id="check-csp" class="mini secondary">照合</button></div></article><article class="status-card"><span>03 / 走行中の動作確認</span><strong>未実施</strong><small>静的な設定解析のみ</small></article></div>
+      <div id="scope-note" class="scope-note"></div>
+      <nav class="tabs" aria-label="解析画面"><button class="tab active" data-tab="tyres">タイヤ</button><button class="tab" data-tab="general">ジェネラル</button><button class="tab" data-tab="suspension">サスペンション</button><button class="tab" data-tab="powertrain">パワートレイン</button><button class="tab" data-tab="aero">空力</button><button class="tab" data-tab="controls">制動・制御</button><button class="tab" data-tab="editor">物理編集</button><button class="tab" data-tab="extension">拡張設定</button><button class="tab" data-tab="diagnostics">診断 <span id="issue-count"></span></button><button class="tab" data-tab="sources">INI・根拠</button></nav>
+      <section id="tab-tyres" class="panel">
+        <div class="section-heading"><div><h3>タイヤの構成</h3><p class="muted" id="tyre-model"></p></div><label class="select-label">コンパウンド<select id="compound"></select></label></div>
+        <article class="card"><div class="card-heading"><h3>グリップの形を比較</h3><span class="pill">説明用の近似</span></div><div class="model-inputs"><label>1輪あたり垂直荷重 Fz (N)<input id="preview-load" type="number" value="3200" min="100" max="50000" step="100"></label><label>縦方向ピークスリップ率 κ (%)<input id="preview-slip" type="number" value="12" min="0.5" max="50" step="0.5"></label><button id="preview-update">近似を更新</button></div><p id="model-description" class="muted"></p><details><summary>計算式・仮定・使用した係数</summary><p id="model-formula" class="muted"></p><div id="model-parameters"></div></details></article>
+        <div id="grip-graphs" class="graph-grid"></div>
+        <div class="section-heading"><div><h3>タイヤに紐づくLUT</h3><p class="muted">参照元から自動分類。温度・摩耗等の曲線をまとめて表示します。</p></div><label class="select-label">表示対象<select id="tyre-lut-scope"><option value="compound">選択コンパウンド</option><option value="all">全コンパウンド</option></select></label></div><div id="tyre-luts" class="graph-grid"></div>
+        <article class="card"><div class="card-heading"><h3>前後のパラメーター</h3><span class="pill">INIの設定値</span></div><div class="table-scroll"><table><thead><tr><th>項目 / 単位</th><th>FRONT</th><th>REAR</th></tr></thead><tbody id="tyre-values"></tbody></table></div></article>
+        <article class="card feature-card"><div class="card-heading"><h3>拡張タイヤ設定の検出</h3><span class="pill">動作は未確認</span></div><div id="features"></div></article>
+      </section>
+      <section id="tab-diagnostics" class="panel" hidden><div class="section-heading"><div><h3>根拠付き診断</h3><p class="muted">不明・未対応の設定を、正常と誤認しないための確認項目。</p></div><label class="select-label">表示<select id="severity"><option value="all">すべて</option><option value="error">エラー</option><option value="warning">注意</option><option value="info">情報</option></select></label></div><div id="diagnostics"></div></section>
+      <div id="category-panels"></div>
+      <section id="tab-extension" class="panel" hidden><article class="card"><h3>CSP拡張物理の設定を追加</h3><p class="muted">変更差分を確認してから、アプリ内のprojectsに設定ファイルの作業コピーを作成します。元車両には書き込みません。完全な車両複製・ゲームへの導入は後続工程です。</p><div class="model-inputs"><label>必要CSP数値ID（任意）<input id="draft-required" inputmode="numeric" placeholder="既存の指定を保持"></label><label class="check"><input id="draft-rays" type="checkbox">複数レイ接地判定を設定</label><label class="check"><input id="draft-smoothing" type="checkbox">荷重感度補間を有効化</label></div><div class="model-inputs"><label>横レイ数 / 片側<input id="draft-lateral" type="number" min="0" max="4" value="0"></label><label>前後レイ数 / 片側<input id="draft-longitudinal" type="number" min="0" max="8" value="4"></label><label>最大レイ角 / 片側 (deg)<input id="draft-angle" type="number" min="1" max="90" value="60"></label></div><p class="footnote">初期表示は公式資料の例に基づく値です。最適値ではありません。熱モデルV4やサイドウォールの高度設定は自動追加しません。</p><button id="draft-preview">変更プレビューを作成</button></article><div id="draft-result" role="status"></div><button id="draft-save" hidden>この差分を設定作業コピーに保存</button><p id="draft-saved" class="muted" role="status"></p></section>
+      <section id="tab-editor" class="panel" hidden>
+        <article class="card">
+          <div class="card-heading"><h3>物理パラメータのGUI編集</h3><span class="pill">差分確認後に保存</span></div>
+          <p class="muted">INIの設定と参照先の2列LUTを編集できます。保存前に差分を確認し、自動バックアップを作って選択中の車両へ反映します。ゲームでの確認は走行セッションを終了してから再開始してください。</p>
+          <div class="model-inputs editor-actions">
+            <button id="editor-preview-btn">編集結果を反映（差分確認）</button>
+            <button id="editor-commit-btn" hidden>バックアップして車両に反映</button>
+          </div>
+          <div id="editor-fields" class="editor-grid"></div>
+          <h3>トルク・タイヤ・空力・制御のLUT編集</h3><div id="editor-lut-fields"></div>
+          <div id="editor-diff-result" role="status"></div>
+          <p id="editor-status-msg" class="muted" role="status"></p>
+        </article>
+      </section>
+      <section id="tab-sources" class="panel" hidden><div class="section-heading"><div><h3>読み取ったファイルと根拠</h3><p class="muted">内容は実行せずに解析。ハッシュは読み取った時点のファイルを識別します。</p></div></div><article class="card"><div class="table-scroll"><table><thead><tr><th>ファイル</th><th>サイズ / 文字コード</th><th>SHA-256</th></tr></thead><tbody id="files"></tbody></table></div></article><div class="section-heading"><h3>INIの原文値</h3><label class="select-label">ファイル<select id="source-file"></select></label></div><div id="source-values"></div></section>
+    </section>
+    <dialog id="clone-dialog" class="modal">
+      <form method="dialog" id="clone-form" class="modal-content">
+        <h3>走行可能な車両として完全複製 (Clone)</h3>
+        <p class="muted">元車両の3Dモデル・スキン・音を含むフォルダー全体を複製し、新しい車両ID・名称を設定します。原本は一切改変されず、Assetto Corsa / Content Manager 上で独立した車両として走行可能になります。</p>
+        <div class="model-inputs vertical">
+          <label>新しい車両ID (フォルダー名)<input id="clone-new-id" required pattern="[a-zA-Z0-9_-]{2,64}" placeholder="例: studio_demo_tune"></label>
+          <label>新しい表示車両名<input id="clone-new-name" placeholder="例: Studio Demo [Tuned]"></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="clone-cancel-btn" class="secondary">キャンセル</button>
+          <button type="submit" id="clone-submit-btn">複製を実行</button>
+        </div>
+      </form>
+    </dialog>
+    <footer>Assetto Corsa Physics Studio <span>独立開発の解析ツール · AC/CSPの公式製品ではありません</span></footer>
+  </main>
+</body>
+</html>
